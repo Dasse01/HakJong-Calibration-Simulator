@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학종 보정계수 시뮬레이터 v2 | 맥에듀테크</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="dark"]{
+  --bg:#040c1a;--bg2:#06111f;--bg3:#0a1a2e;
+  --card:rgba(8,20,40,0.92);
+  --border:rgba(40,100,200,0.18);--border2:rgba(40,100,200,0.38);
+  --blue:#3b82f6;--cyan:#06b6d4;--violet:#8b5cf6;
+  --green:#10b981;--amber:#f59e0b;--rose:#f43f5e;--orange:#f97316;
+  --txt:#dceeff;--txt2:#7aa4cc;--txt3:#3d6080;
+  --mono:'JetBrains Mono',monospace;
+  --surface0:rgba(0,0,0,.3);--surface1:rgba(0,0,0,.25);--surface2:rgba(0,0,0,.2);
+  --surface3:rgba(255,255,255,.04);--surface4:rgba(255,255,255,.07);
+  --inp-bg:rgba(255,255,255,.07);
+  --tbl-head:rgba(10,20,40,.8);--tbl-even:#0a1626;--tbl-odd:#060f1c;
+  --hmap-head:rgba(10,20,40,.8);
+  --shadow-clr:rgba(0,0,0,.35);
+  --logo-bar:rgba(4,12,26,.95);
+  --body-grad1:rgba(59,130,246,.07);--body-grad2:rgba(139,92,246,.05);
+  --info-bg:rgba(6,182,212,.06);--info-border:rgba(6,182,212,.22);
+  --coeff-bg:rgba(0,0,0,.3);
+  --theory-bg:rgba(0,0,0,.22);
+  --step-bg:rgba(0,0,0,.25);
+  --export-print-bg:rgba(255,255,255,.07);--export-print-clr:var(--txt2);
+  --toggle-bg:rgba(255,255,255,.06);
+  --theme-btn-clr:#7aa4cc;
+}
+[data-theme="light"]{
+  --bg:#f0f5ff;--bg2:#e6eeff;--bg3:#dce7ff;
+  --card:rgba(255,255,255,0.97);
+  --border:rgba(59,130,246,0.18);--border2:rgba(59,130,246,0.38);
+  --blue:#1d4ed8;--cyan:#0891b2;--violet:#7c3aed;
+  --green:#059669;--amber:#d97706;--rose:#e11d48;--orange:#c2410c;
+  --txt:#0f172a;--txt2:#334155;--txt3:#64748b;
+  --mono:'JetBrains Mono',monospace;
+  --surface0:rgba(0,0,0,.05);--surface1:rgba(0,0,0,.04);--surface2:rgba(0,0,0,.03);
+  --surface3:rgba(0,0,0,.04);--surface4:rgba(0,0,0,.06);
+  --inp-bg:rgba(0,0,0,.05);
+  --tbl-head:#1e3a6e;--tbl-even:#eef4ff;--tbl-odd:#ffffff;
+  --hmap-head:#1e3a6e;
+  --shadow-clr:rgba(59,130,246,.12);
+  --logo-bar:rgba(255,255,255,.98);
+  --body-grad1:rgba(59,130,246,.05);--body-grad2:rgba(139,92,246,.04);
+  --info-bg:rgba(8,145,178,.07);--info-border:rgba(8,145,178,.25);
+  --coeff-bg:rgba(0,0,0,.04);
+  --theory-bg:rgba(255,255,255,.8);
+  --step-bg:rgba(255,255,255,.85);
+  --export-print-bg:rgba(0,0,0,.07);--export-print-clr:#334155;
+  --toggle-bg:rgba(0,0,0,.06);
+  --theme-btn-clr:#1d4ed8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Noto Sans KR',sans-serif;
+  background:radial-gradient(ellipse 80% 60% at 10% 0%,var(--body-grad1) 0%,transparent 55%),
+             radial-gradient(ellipse 60% 50% at 90% 100%,var(--body-grad2) 0%,transparent 55%),var(--bg);
+  color:var(--txt);min-height:100vh;line-height:1.65;
+  transition:background .3s,color .3s;
+}
+header{
+  background:var(--logo-bar);border-bottom:1px solid var(--border);
+  padding:.9rem 2rem;position:sticky;top:0;z-index:50;backdrop-filter:blur(20px);
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+  transition:background .3s,border-color .3s;
+}
+.logo{display:flex;align-items:center;gap:.75rem}
+.logo-icon{width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:900;color:#fff}
+.logo-text{font-size:1.05rem;font-weight:800;letter-spacing:-.02em;color:var(--txt)}
+.logo-sub{font-size:.7rem;color:var(--txt2)}
+.header-chips{display:flex;gap:.5rem;flex-wrap:wrap}
+.chip{font-size:.68rem;font-weight:700;padding:.22rem .7rem;border-radius:9999px;border:1px solid;letter-spacing:.02em}
+.chip-blue{color:var(--blue);border-color:rgba(59,130,246,.3);background:rgba(59,130,246,.07)}
+.chip-violet{color:var(--violet);border-color:rgba(139,92,246,.3);background:rgba(139,92,246,.07)}
+.chip-green{color:var(--green);border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.07)}
+.chip-new{color:var(--amber);border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.1);animation:pulse-badge 2s infinite}
+@keyframes pulse-badge{0%,100%{opacity:1}50%{opacity:.65}}
+
+main{max-width:1480px;margin:0 auto;padding:1.5rem;display:grid;grid-template-columns:360px 1fr;gap:1.5rem}
+@media(max-width:960px){main{grid-template-columns:1fr}}
+
+.panel{background:var(--card);border:1px solid var(--border);border-radius:1.25rem;padding:1.4rem;box-shadow:0 4px 40px var(--shadow-clr);transition:background .3s,border-color .3s,box-shadow .3s}
+.panel-title{font-size:.73rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--txt2);margin-bottom:1.2rem;display:flex;align-items:center;gap:.5rem}
+.panel-title::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--blue)}
+.new-tag{font-size:.6rem;font-weight:900;padding:.1rem .45rem;border-radius:9999px;background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.35);letter-spacing:.06em}
+
+/* inputs */
+.input-group{margin-bottom:1.4rem}
+.input-label{font-size:.78rem;font-weight:700;color:var(--txt2);margin-bottom:.55rem;display:flex;align-items:center;gap:.4rem}
+.score-display{font-family:var(--mono);font-size:2.5rem;font-weight:700;color:var(--cyan);letter-spacing:-.02em;line-height:1;display:flex;align-items:baseline;gap:.25rem}
+.score-display small{font-size:.95rem;color:var(--txt3);font-weight:400}
+.grade-display{font-family:var(--mono);font-size:2.5rem;font-weight:700;color:var(--violet);letter-spacing:-.02em;line-height:1;display:flex;align-items:baseline;gap:.25rem}
+.slider-track{padding:.35rem 0}
+input[type=range]{width:100%;height:6px;border-radius:3px;outline:none;border:none;cursor:pointer;appearance:none;-webkit-appearance:none;background:var(--inp-bg)}
+input[type=range].blue::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px rgba(59,130,246,.5);cursor:pointer;transition:transform .15s}
+input[type=range].blue::-webkit-slider-thumb:hover{transform:scale(1.3)}
+input[type=range].blue::-webkit-slider-runnable-track{background:var(--inp-bg);height:6px;border-radius:3px}
+input[type=range].violet::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;background:var(--violet);box-shadow:0 0 8px rgba(139,92,246,.5);cursor:pointer}
+input[type=range].violet::-webkit-slider-runnable-track{background:var(--inp-bg);height:6px;border-radius:3px}
+.slider-labels{display:flex;justify-content:space-between;font-size:.65rem;color:var(--txt3);margin-top:.25rem}
+
+/* toggle */
+.toggle-group{display:flex;background:var(--surface0);border:1px solid var(--border);border-radius:.75rem;overflow:hidden;margin-bottom:1.2rem}
+.toggle-btn{flex:1;padding:.6rem;text-align:center;cursor:pointer;font-size:.78rem;font-weight:700;color:var(--txt2);transition:all .2s;border:none;background:transparent}
+.toggle-btn.active{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;box-shadow:0 2px 12px rgba(59,130,246,.3)}
+
+/* multi-button groups */
+.btn-group{display:grid;gap:.45rem;margin-top:.55rem}
+.btn-group.cols3{grid-template-columns:repeat(3,1fr)}
+.btn-group.cols4{grid-template-columns:repeat(4,1fr)}
+.sel-btn{padding:.55rem .3rem;text-align:center;cursor:pointer;border:1px solid var(--border);border-radius:.7rem;font-size:.78rem;font-weight:700;color:var(--txt2);transition:all .2s;background:var(--surface1);line-height:1.3}
+.sel-btn:hover{border-color:var(--border2);background:var(--surface3)}
+.sel-btn small{display:block;font-size:.6rem;font-weight:400;margin-top:.2rem;opacity:.7}
+.sel-btn.active-cyan{border-color:var(--cyan);background:rgba(6,182,212,.12);color:var(--cyan)}
+.sel-btn.active-blue{border-color:var(--blue);background:rgba(59,130,246,.12);color:var(--blue)}
+.sel-btn.active-violet{border-color:var(--violet);background:rgba(139,92,246,.12);color:var(--violet)}
+.sel-btn.active-green{border-color:var(--green);background:rgba(16,185,129,.12);color:var(--green)}
+.sel-btn.active-amber{border-color:var(--amber);background:rgba(245,158,11,.12);color:var(--amber)}
+.sel-btn.active-rose{border-color:var(--rose);background:rgba(244,63,94,.12);color:var(--rose)}
+
+/* result cards */
+.right-col{display:flex;flex-direction:column;gap:1.5rem}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+@media(max-width:640px){.result-grid{grid-template-columns:1fr}}
+.result-card{background:var(--surface0);border:1px solid var(--border);border-radius:1rem;padding:1rem 1.1rem;transition:background .3s,border-color .3s}
+.result-card:hover{border-color:var(--border2)}
+.rc-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--txt3);margin-bottom:.4rem}
+.rc-val{font-family:var(--mono);font-size:1.85rem;font-weight:700;line-height:1;letter-spacing:-.02em}
+.rc-sub{font-size:.7rem;color:var(--txt2);margin-top:.3rem}
+.grade-badge{display:inline-flex;align-items:center;justify-content:center;padding:.22rem .85rem;border-radius:.5rem;font-size:1rem;font-weight:900;letter-spacing:.02em}
+
+/* charts */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+@media(max-width:700px){.charts-row{grid-template-columns:1fr}}
+.chart-wrap{position:relative;height:210px;display:flex;align-items:center;justify-content:center}
+
+/* improve row */
+.improve-row{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.imp-before{font-family:var(--mono);font-size:1.45rem;font-weight:700;color:var(--txt2)}
+.imp-arrow{font-size:1.45rem;color:var(--green)}
+.imp-after{font-family:var(--mono);font-size:1.85rem;font-weight:900;color:var(--green)}
+.imp-delta{font-size:.72rem;color:var(--green);background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);padding:.18rem .6rem;border-radius:9999px;font-weight:700}
+.verdict{font-size:.82rem;font-weight:800;padding:.32rem 1.1rem;border-radius:9999px;letter-spacing:.04em}
+
+/* section divider */
+.section-divider{max-width:1480px;margin:0 auto 1.5rem;padding:0 1.5rem;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--txt3);display:flex;align-items:center;gap:.75rem}
+.section-divider::before,.section-divider::after{content:'';flex:1;height:1px;background:var(--border);transition:background .3s}
+.fullwidth{max-width:1480px;margin:0 auto 1.5rem;padding:0 1.5rem}
+
+/* heatmap */
+.heatmap-wrap{overflow-x:auto}
+.heatmap{width:100%;border-collapse:collapse;font-size:.76rem}
+.heatmap th,.heatmap td{padding:.55rem .45rem;text-align:center;border:1px solid rgba(40,100,200,.12)}
+.heatmap th{background:var(--hmap-head);font-weight:700;font-size:.68rem;color:var(--txt2);white-space:nowrap}
+.hm-cell{border-radius:.4rem;transition:all .3s;font-family:var(--mono);font-weight:600;font-size:.78rem;padding:.45rem}
+.hm-cell.active{box-shadow:0 0 0 3px var(--cyan),0 0 20px rgba(6,182,212,.4);transform:scale(1.1);z-index:2;position:relative;color:#fff!important}
+
+/* NEW: 3D prob matrix */
+.prob3d-wrap{overflow-x:auto}
+.prob3d{width:100%;border-collapse:collapse;font-size:.75rem}
+.prob3d th,.prob3d td{padding:.5rem .45rem;text-align:center;border:1px solid rgba(40,100,200,.1)}
+.prob3d th{background:var(--hmap-head);font-weight:700;font-size:.68rem;color:var(--txt2);white-space:nowrap}
+.prob3d .row-band{background:rgba(0,60,120,.08);font-weight:800;font-size:.75rem;color:var(--cyan);white-space:nowrap}
+.prob3d .row-pos{background:var(--surface1);font-size:.7rem;color:var(--txt2);padding-left:1rem;white-space:nowrap}
+.p3d-cell{border-radius:.4rem;font-weight:700;font-size:.8rem;transition:all .25s;padding:.4rem .3rem}
+.p3d-cell.active{box-shadow:0 0 0 3px var(--cyan),0 0 14px rgba(6,182,212,.4);transform:scale(1.07);z-index:2;position:relative}
+
+/* band vis */
+.band-vis{margin:.75rem 0;transition:color .3s}
+.band-row{display:flex;align-items:center;gap:.7rem;margin-bottom:.45rem;font-size:.75rem}
+.band-label-wrap{display:flex;flex-direction:column;align-items:flex-end;width:100px;flex-shrink:0}
+.band-label{color:var(--txt2);font-weight:700;font-size:.72rem}
+.band-pos-label{font-size:.62rem;color:var(--txt3)}
+.band-bar-wrap{flex:1;height:22px;background:var(--surface3);border-radius:4px;overflow:hidden;position:relative}
+.band-bar{height:100%;border-radius:4px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.band-pct{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:.7rem;font-weight:700;color:#fff}
+.band-row.active-row .band-label{color:var(--cyan)}
+.band-row.active-row .band-bar-wrap{box-shadow:0 0 0 1.5px var(--cyan)}
+
+/* univ ref table */
+.univ-ref{width:100%;border-collapse:collapse;font-size:.76rem}
+.univ-ref th,.univ-ref td{padding:.5rem .6rem;text-align:left;border:1px solid rgba(40,100,200,.1)}
+.univ-ref th{background:var(--hmap-head);font-weight:700;font-size:.68rem;color:var(--txt2)}
+.univ-ref td.badge-cell{text-align:center;font-family:var(--mono);font-weight:800}
+.univ-ref tr.active-univ{background:rgba(6,182,212,.08) !important}
+.univ-ref tr.active-univ td{color:var(--cyan)}
+
+/* coeff box */
+.coeff-box{font-family:var(--mono);background:var(--coeff-bg);border:1px solid var(--border);border-radius:.6rem;padding:.7rem;margin-bottom:.7rem;font-size:.76rem;transition:background .3s}
+
+footer{text-align:center;padding:2rem;font-size:.7rem;color:var(--txt3);border-top:1px solid var(--border);transition:border-color .3s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.panel{animation:fadeUp .4s ease both}
+
+/* ── 사용자 매뉴얼 · 이론적 배경 ── */
+.info-zone{max-width:1480px;margin:0 auto;padding:.9rem 1.5rem 0}
+.collapse-card{background:var(--card);border:1px solid var(--border);border-radius:1.1rem;overflow:hidden;margin-bottom:.8rem;transition:background .3s,border-color .3s,box-shadow .3s}
+.collapse-card:hover{box-shadow:0 4px 24px rgba(6,182,212,.1)}
+.collapse-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.4rem;cursor:pointer;user-select:none;gap:1rem}
+.collapse-header:hover{background:var(--surface3)}
+.collapse-title{display:flex;align-items:center;gap:.75rem;font-size:.95rem;font-weight:800;color:var(--txt)}
+.collapse-arrow{font-size:.9rem;color:var(--txt3);transition:transform .3s}
+.collapse-arrow.open{transform:rotate(180deg)}
+.collapse-body{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.4,0,.2,1)}
+.collapse-body.open{max-height:5000px}
+.collapse-inner{padding:.2rem 1.4rem 1.4rem}
+.manual-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.85rem;margin-top:.8rem}
+.manual-step{background:var(--step-bg);border:1px solid var(--border);border-radius:.8rem;padding:.95rem 1.05rem;transition:background .3s}
+.step-num{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.73rem;font-weight:900;color:#fff;margin-bottom:.5rem}
+.step-title{font-size:.82rem;font-weight:800;color:var(--txt);margin-bottom:.3rem}
+.step-desc{font-size:.75rem;color:var(--txt2);line-height:1.68}
+.step-desc b{color:var(--cyan)}
+.theory-section{margin-top:.75rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.85rem}
+.theory-block{background:var(--theory-bg);border:1px solid var(--border);border-radius:.8rem;padding:1rem 1.2rem;transition:background .3s}
+.theory-block h4{font-size:.85rem;font-weight:800;color:var(--cyan);margin-bottom:.45rem;display:flex;align-items:center;gap:.4rem}
+.theory-block p,.theory-block li{font-size:.76rem;color:var(--txt2);line-height:1.72}
+.theory-block ul{padding-left:1.1rem;margin-top:.3rem}
+.theory-block li{margin-bottom:.2rem}
+.formula-box{font-family:var(--mono);background:var(--info-bg);border:1px solid var(--info-border);border-radius:.6rem;padding:.7rem .95rem;margin:.45rem 0;font-size:.78rem;color:var(--cyan);line-height:1.8}
+.prob-table-mini{width:100%;border-collapse:collapse;font-size:.7rem;margin-top:.55rem}
+.prob-table-mini th,.prob-table-mini td{padding:.38rem .5rem;text-align:center;border:1px solid rgba(40,100,200,.12)}
+.prob-table-mini th{background:var(--hmap-head);color:#e0eeff;font-weight:700}
+.caution-box{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.25);border-radius:.7rem;padding:.75rem 1rem;font-size:.74rem;color:#fcd34d;margin-top:.65rem;line-height:1.72}
+
+/* ── 내보내기 툴바 ── */
+.export-bar{max-width:1480px;margin:0 auto;padding:.6rem 1.5rem;display:flex;align-items:center;justify-content:flex-end;gap:.65rem;flex-wrap:wrap}
+.export-btn{display:flex;align-items:center;gap:.42rem;padding:.5rem 1.05rem;border-radius:.65rem;border:none;cursor:pointer;font-size:.78rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;transition:all .2s;white-space:nowrap}
+.export-btn:hover{transform:translateY(-1px)}
+.export-btn:active{transform:scale(.97)}
+.btn-img{background:linear-gradient(135deg,#0891b2,#06b6d4);color:#fff;box-shadow:0 2px 10px rgba(6,182,212,.3)}
+.btn-pdf{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;box-shadow:0 2px 10px rgba(239,68,68,.3)}
+.btn-print{background:var(--export-print-bg);color:var(--export-print-clr);border:1px solid var(--border)}
+.btn-print:hover{background:var(--toggle-bg);color:var(--txt)}
+.exp-spinner{display:none;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#exportStatus{font-size:.7rem;color:var(--txt3)}
+
+/* position indicator */
+.pos-indicator{display:flex;gap:.3rem;margin-top:.7rem}
+.pos-seg{flex:1;height:8px;border-radius:4px;transition:all .3s}
+.pos-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--cyan);background:var(--cyan);flex-shrink:0;transition:all .3s}
+
+@media print {
+  header { position: relative !important; }
+  .export-bar, .export-btn { display: none !important; }
+  .collapse-body { max-height: none !important; }
+  body { background: #040c1a !important; }
+  .panel { page-break-inside: avoid; }
+}
+
+/* ── 라이트 모드 컴포넌트 오버라이드 ── */
+[data-theme="light"] body{
+  background:radial-gradient(ellipse 80% 60% at 10% 0%,rgba(59,130,246,.06) 0%,transparent 55%),
+             radial-gradient(ellipse 60% 50% at 90% 100%,rgba(139,92,246,.04) 0%,transparent 55%),var(--bg);
+}
+[data-theme="light"] .hm-cell{ color:rgba(0,0,0,.75) !important; }
+[data-theme="light"] .chip-blue{ background:rgba(29,78,216,.09) !important; }
+[data-theme="light"] .chip-violet{ background:rgba(124,58,237,.09) !important; }
+[data-theme="light"] .chip-green{ background:rgba(5,150,105,.09) !important; }
+[data-theme="light"] .chip-new{ background:rgba(217,119,6,.1) !important; }
+[data-theme="light"] .logo-sub{ color:#64748b; }
+[data-theme="light"] .panel-title{ color:#475569; }
+[data-theme="light"] .panel-title::before{ background:var(--blue); }
+[data-theme="light"] .new-tag{ background:rgba(217,119,6,.12);color:#92400e;border-color:rgba(217,119,6,.3); }
+[data-theme="light"] .score-display{ color:#0891b2; }
+[data-theme="light"] .grade-display{ color:#7c3aed; }
+[data-theme="light"] .coeff-box{ color:#0f172a; }
+[data-theme="light"] .formula-box{ color:#0891b2; }
+[data-theme="light"] .section-divider{ color:#94a3b8; }
+[data-theme="light"] .univ-ref tr.active-univ td{ color:#0891b2 !important; }
+[data-theme="light"] .univ-ref tr.active-univ{ background:rgba(8,145,178,.07) !important; }
+[data-theme="light"] .band-pos-label{ color:#64748b; }
+[data-theme="light"] .collapse-arrow{ color:#94a3b8; }
+[data-theme="light"] .collapse-title span:last-child{ color:#94a3b8; }
+[data-theme="light"] .imp-before{ color:#475569; }
+[data-theme="light"] .imp-arrow{ color:#059669; }
+[data-theme="light"] .caution-box{ background:rgba(217,119,6,.08);border-color:rgba(217,119,6,.25);color:#92400e; }
+[data-theme="light"] footer{ color:#94a3b8; background:rgba(240,245,255,.8); }
+[data-theme="light"] .export-bar{ background:rgba(240,245,255,.6); }
+[data-theme="light"] .theory-block h4{ color:#0891b2; }
+[data-theme="light"] .theory-block p,
+[data-theme="light"] .theory-block li{ color:#334155; }
+[data-theme="light"] .step-desc{ color:#334155; }
+[data-theme="light"] .step-title{ color:#0f172a; }
+[data-theme="light"] .rc-label{ color:#64748b; }
+[data-theme="light"] .rc-sub{ color:#475569; }
+[data-theme="light"] .band-pct{ color:#1e293b; font-weight:800; }
+[data-theme="light"] #exportStatus{ color:#64748b; }
+[data-theme="light"] .heatmap th,
+[data-theme="light"] .prob3d th,
+[data-theme="light"] .univ-ref th{ background:#1e3a6e; }
+[data-theme="light"] .heatmap td,
+[data-theme="light"] .prob3d td,
+[data-theme="light"] .univ-ref td{ border-color:rgba(59,130,246,.12); }
+[data-theme="light"] .heatmap tr:nth-child(even) td,
+[data-theme="light"] .prob3d tr:nth-child(even) td{ background:rgba(238,244,255,.6); }
+[data-theme="light"] .prob-table-mini tr:nth-child(even) td{ background:rgba(238,244,255,.6); }
+[data-theme="light"] input[type=range].blue::-webkit-slider-thumb{ box-shadow:0 0 8px rgba(29,78,216,.4); }
+[data-theme="light"] input[type=range].violet::-webkit-slider-thumb{ box-shadow:0 0 8px rgba(124,58,237,.4); }
+[data-theme="light"] .toggle-btn{ color:#475569; }
+[data-theme="light"] .toggle-btn.active{ color:#fff; }
+[data-theme="light"] .band-label{ color:#475569; }
+[data-theme="light"] .band-row.active-row .band-label{ color:#0891b2; }
+[data-theme="light"] .band-row.active-row .band-bar-wrap{ box-shadow:0 0 0 1.5px #0891b2; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">M</div>
+    <div>
+      <div class="logo-text">맥에듀테크 · 학종 보정계수 시뮬레이터 <span style="color:var(--amber);font-size:.8em">v2</span></div>
+      <div class="logo-sub">서류평가 107항목 × 내신 보정계수 × 배수별·위치별 합격 확률 정밀 예측</div>
+    </div>
+  </div>
+  <div class="header-chips">
+    <span class="chip chip-blue">📚 서류평가 100점</span>
+    <span class="chip chip-violet">⚖️ 내신 보정</span>
+    <span class="chip chip-new">✨ NEW 배수 선택</span>
+    <span class="chip chip-green">🎯 3차원 합격 예측</span>
+  </div>
+  <button id="themeToggle" onclick="toggleTheme()" style="
+    background:var(--toggle-bg);border:1px solid var(--border);border-radius:.65rem;
+    color:var(--theme-btn-clr);cursor:pointer;font-family:'Noto Sans KR',sans-serif;
+    font-size:.8rem;font-weight:700;padding:.45rem .9rem;display:flex;align-items:center;
+    gap:.4rem;white-space:nowrap;transition:all .2s;flex-shrink:0
+  " title="라이트/다크 모드 전환">
+    <span id="themeIcon">☀️</span><span id="themeLabel">라이트 모드</span>
+  </button>
+</header>
+<!-- ══════════ 사용자 매뉴얼 & 이론적 배경 ══════════ -->
+<div class="info-zone">
+
+  <!-- 사용자 매뉴얼 -->
+  <div class="collapse-card" id="manualCard">
+    <div class="collapse-header" onclick="toggleCollapse('manual')">
+      <div class="collapse-title">
+        <span style="font-size:1.3rem">📖</span>
+        사용자 매뉴얼 — 시뮬레이터 사용법 단계별 안내
+        <span style="font-size:.72rem;font-weight:400;color:var(--txt3)">(클릭하여 펼치기/접기)</span>
+      </div>
+      <span class="collapse-arrow" id="manualArrow">▼</span>
+    </div>
+    <div class="collapse-body" id="manualBody">
+      <div class="collapse-inner">
+        <div style="font-size:.78rem;color:var(--txt2);margin-bottom:.9rem;padding:.65rem 1rem;background:rgba(6,182,212,.06);border-radius:.6rem;border-left:3px solid var(--cyan)">
+          이 시뮬레이터는 맥에듀테크의 107항목 서류평가 점수와 내신등급을 입력받아 <b style="color:var(--cyan)">보정계수를 적용한 조정내신</b>을 산출하고, 선택한 배수와 배수 내 서류 위치를 기반으로 <b style="color:var(--cyan)">최종 합격 확률을 3차원으로 예측</b>합니다.
+        </div>
+        <div class="manual-grid">
+          <div class="manual-step">
+            <div class="step-num" style="background:var(--blue)">1</div>
+            <div class="step-title">서류평가 점수 입력</div>
+            <div class="step-desc">슬라이더를 움직여 <b>107항목 서류평가 총점(70~100점)</b>을 설정합니다. 점수 구간에 따라 자동으로 서류 등급(S급·A+급·A급·B+급·B급·B-급)이 부여됩니다. 이 점수는 맥에듀테크 AI입시연구소의 107개 공통 평가항목 체크 결과를 의미합니다.</div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num" style="background:var(--violet)">2</div>
+            <div class="step-title">전교과 내신등급 입력</div>
+            <div class="step-desc">슬라이더로 <b>전교과 내신 평균등급(1.0~6.0)</b>을 설정합니다. 숫자가 낮을수록 우수합니다. 조정내신 = 전교과내신 × 보정계수 공식에 직접 사용되며, 보정 후 실질적으로 경쟁 가능한 등급대가 결정됩니다.</div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num" style="background:var(--cyan)">3</div>
+            <div class="step-title">전형 유형 선택</div>
+            <div class="step-desc"><b>서류형</b>: 서류 100% 일괄합산 전형(고려대 학업우수, 한양대 서류형 등). 서류 점수만으로 합격 확률이 결정됩니다. <b>면접형</b>: 1단계 서류 선발 후 2단계 면접 전형. 아래 3가지 추가 변수(배수·위치·면접)가 활성화됩니다.</div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num" style="background:var(--amber)">4</div>
+            <div class="step-title">배수 선택 (면접형 전용)</div>
+            <div class="step-desc">지원 대학의 1단계 선발 배수를 선택합니다. <b>3배수</b>(건국대·경희대), <b>4배수</b>(연세대 활동우수형), <b>5배수</b>(고려대 계열적합·이화여대 미래인재), <b>7배수</b>(한양대 면접형·성균관대). 배수가 높을수록 1단계 통과가 유리하지만 면접 경쟁이 치열해집니다.</div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num" style="background:var(--green)">5</div>
+            <div class="step-title">배수 내 서류 위치 선택</div>
+            <div class="step-desc">1단계 합격자 중 이 학생의 서류평가 점수 위치를 선택합니다. <b>상위 1/3</b>: 합격자 중 상위권 — 면접 역전 부담이 낮아 유리. <b>중위 1/3</b>: 평균 수준 — 면접 준비도가 결과를 결정. <b>하위 1/3</b>: 서류 경쟁력 낮음 — 면접에서 큰 역전이 필요한 구간.</div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num" style="background:var(--rose)">6</div>
+            <div class="step-title">면접 준비도 선택</div>
+            <div class="step-desc"><b>상(준비완료)</b>: 모의면접 다수 이수, 서류 내용 완벽 숙지, 대학별 기출 분석. <b>중(보통)</b>: 기본적인 면접 준비, 예상 질문 정리 완료. <b>하(미흡)</b>: 면접 준비 부족, 기출문제 미분석. 준비도는 합격 확률에 최대 37%p 영향을 줍니다.</div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num" style="background:var(--blue)">7</div>
+            <div class="step-title">결과 해석 방법</div>
+            <div class="step-desc">모든 슬라이더·버튼 조작은 <b>실시간으로 반영</b>됩니다. 핵심 결과 카드의 합격 확률, 3차원 매트릭스의 강조 셀, 배수별 바 차트를 함께 확인하세요. 하단 대학 참고 테이블 클릭으로도 배수 전환이 가능합니다.</div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num" style="background:var(--violet)">8</div>
+            <div class="step-title">결과 저장 방법</div>
+            <div class="step-desc">상단 <b>📸 이미지 저장</b>으로 전체 화면을 고해상도 PNG로 저장하거나, <b>📄 PDF 저장</b>으로 상담용 PDF 문서를 생성할 수 있습니다. 🖨️ 인쇄 버튼으로 직접 출력도 가능합니다.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 이론적 배경 -->
+  <div class="collapse-card" id="theoryCard">
+    <div class="collapse-header" onclick="toggleCollapse('theory')">
+      <div class="collapse-title">
+        <span style="font-size:1.3rem">🔬</span>
+        이론적 배경 — 보정계수 설계 원리 및 합격 확률 산출 방법론
+        <span style="font-size:.72rem;font-weight:400;color:var(--txt3)">(클릭하여 펼치기/접기)</span>
+      </div>
+      <span class="collapse-arrow" id="theoryArrow">▼</span>
+    </div>
+    <div class="collapse-body" id="theoryBody">
+      <div class="collapse-inner">
+        <div class="theory-section">
+
+          <div class="theory-block">
+            <h4>⚖️ 1. 내신 보정계수(조정계수) 설계 원리</h4>
+            <p>학생부종합전형에서 대학은 내신 등급을 단순 수치로 반영하지 않고, 서류(학생부) 평가를 통해 내신의 한계를 보완할 수 있다는 점에 착안합니다. 보정계수는 이 현실을 수치화한 것입니다.</p>
+            <div class="formula-box">조정내신 = 전교과 내신등급 × 보정계수<br>보정계수 ∈ [0.79, 0.98]  (낮을수록 내신 개선폭 큼)</div>
+            <ul>
+              <li>서류평가 점수가 높을수록 보정계수가 낮아짐 → 내신 수치를 더 크게 낮춤</li>
+              <li>내신 등급대가 낮을수록(고등급) 보정계수를 추가로 낮춰 서류의 상대적 기여 반영</li>
+              <li>최대 보정폭: 약 0.5~0.7등급 이내 (현실적 한계선 설정)</li>
+              <li>매트릭스: 서류 6구간(S/A+/A/B+/B/B-) × 내신 5구간(1~5등급대) = 30개 조합</li>
+            </ul>
+          </div>
+
+          <div class="theory-block">
+            <h4>📐 2. 배수 내 서류 위치의 중요성</h4>
+            <p>동일 배수 합격자라도 서류 점수 위치에 따라 2단계 합격 확률이 근본적으로 달라집니다. 상위 1/3권 학생은 면접에서 소폭 역전되더라도 안전한 반면, 하위 1/3은 큰 역전이 필요합니다.</p>
+            <table class="prob-table-mini">
+              <thead><tr><th>배수</th><th>위치</th><th>면접 상</th><th>면접 중</th><th>면접 하</th></tr></thead>
+              <tbody>
+                <tr><td rowspan="3" style="color:#10b981;font-weight:700">3배수</td><td>상위 1/3</td><td style="color:#10b981">85%</td><td style="color:#34d399">75%</td><td style="color:#f59e0b">55%</td></tr>
+                <tr><td>중위 1/3</td><td style="color:#34d399">72%</td><td style="color:#f59e0b">58%</td><td style="color:#fb923c">38%</td></tr>
+                <tr><td>하위 1/3</td><td style="color:#f59e0b">55%</td><td style="color:#fb923c">38%</td><td style="color:#ef4444">18%</td></tr>
+                <tr><td rowspan="3" style="color:#06b6d4;font-weight:700">7배수</td><td>상위 1/3</td><td style="color:#34d399">72%</td><td style="color:#f59e0b">58%</td><td style="color:#fb923c">40%</td></tr>
+                <tr><td>중위 1/3</td><td style="color:#f59e0b">55%</td><td style="color:#fb923c">40%</td><td style="color:#ef4444">22%</td></tr>
+                <tr><td>하위 1/3</td><td style="color:#fb923c">35%</td><td style="color:#ef4444">20%</td><td style="color:#ef4444">8%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="theory-block">
+            <h4>📊 3. 3차원 합격 확률 산출 방법론</h4>
+            <p>합격 확률은 세 가지 변수의 교차 함수로 설계되었습니다.</p>
+            <div class="formula-box">P(합격) = f(배수, 서류위치, 면접준비도)<br><br>배수별 기저확률 × 위치 보정 × 면접 보정</div>
+            <ul>
+              <li><b>배수 기저 효과:</b> 배수가 높을수록 기저 합격률 하락 (3배수 > 4배수 > 5배수 > 7배수)</li>
+              <li><b>서류 위치 효과:</b> 상위→중위→하위 1/3로 갈수록 합격률 약 15~20%p씩 감소</li>
+              <li><b>면접 준비도 효과:</b> 상→중→하로 갈수록 합격률 약 10~18%p 감소</li>
+              <li>전체 범위: 최저 8% (7배수 하위 1/3 + 면접 하) ~ 최고 85% (3배수 상위 1/3 + 면접 상)</li>
+            </ul>
+          </div>
+
+          <div class="theory-block">
+            <h4>🏛️ 4. 배수별 주요 대학 매칭 근거</h4>
+            <ul>
+              <li><b>3배수:</b> 건국대 KU자기추천, 경희대 네오르네상스, 서울시립대 면접형, 중앙대 탐구형인재, 국민대, 아주대</li>
+              <li><b>4배수:</b> 연세대 활동우수형, 가천대 바람개비, 숙명여대 숙명인재, 가톨릭대 학교장추천</li>
+              <li><b>5배수:</b> 고려대 계열적합형, 이화여대 미래인재, 연세대 국제형, 서울여대 바롬인재</li>
+              <li><b>7배수:</b> 한양대 면접형, 성균관대 성균·과학인재 (성균관대는 3~7배수 범위)</li>
+            </ul>
+            <p style="margin-top:.5rem">출처: 2027학년도 대학입학전형 시행계획 (2025. 4. 30.) 및 쎈(SEN)진학 2027 대입 자료집</p>
+          </div>
+
+          <div class="theory-block" style="grid-column:1/-1">
+            <h4>⚠️ 5. 한계점 및 활용 시 주의사항</h4>
+            <div class="caution-box">
+              ① <b>참고용 시뮬레이션:</b> 본 도구는 실제 합격 여부를 보장하지 않으며, 컨설팅 상담의 참고 자료로만 활용해야 합니다.<br>
+              ② <b>보정계수의 개인차:</b> 보정계수는 평균적 경향을 반영한 것으로, 개별 대학의 정성 평가 방식에 따라 실제 보정폭은 크게 달라질 수 있습니다.<br>
+              ③ <b>배수 내 위치 추정:</b> 실제 배수 내 서류 위치는 경쟁자 분포에 따라 달라지며, 서류평가 점수와 내신의 복합 함수로 결정됩니다. 이 도구는 사용자가 직접 위치를 선택하는 방식입니다.<br>
+              ④ <b>연도별 변동:</b> 대학별 전형 방법 및 배수는 매년 변경될 수 있으므로 지원 전 반드시 최종 모집요강을 확인하십시오.<br>
+              ⑤ <b>합격 확률 해석:</b> 제시된 확률은 유사 조건 학생 집단의 과거 경향을 반영한 추정치이며, 개인별 실제 결과와 차이가 있을 수 있습니다.
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 내보내기 툴바 ══════════ -->
+<div class="export-bar">
+  <span id="exportStatus"></span>
+  <button class="export-btn btn-print" onclick="doPrint()">🖨️ 인쇄</button>
+  <button class="export-btn btn-img" id="btnImg" onclick="doSaveImage()">
+    <span class="exp-spinner" id="spinImg"></span>📸 이미지 저장 (PNG)
+  </button>
+  <button class="export-btn btn-pdf" id="btnPdf" onclick="doSavePDF()">
+    <span class="exp-spinner" id="spinPdf"></span>📄 PDF 저장
+  </button>
+</div>
+
+<main id="exportRegion">
+<!-- ── LEFT: INPUTS ── -->
+<div style="display:flex;flex-direction:column;gap:1.4rem">
+
+  <!-- 점수·내신 -->
+  <div class="panel">
+    <div class="panel-title">📋 기본 입력값</div>
+
+    <div class="input-group">
+      <label class="input-label">서류평가 점수 (107항목 · 100점 만점)</label>
+      <div class="score-display" id="scoreDisplay">86<small>점</small></div>
+      <div class="slider-track"><input type="range" class="blue" id="scoreSlider" min="70" max="100" value="86" step="0.5"></div>
+      <div class="slider-labels"><span>70점</span><span>85점</span><span>100점</span></div>
+      <div style="margin-top:.65rem;display:flex;gap:.4rem;flex-wrap:wrap" id="docGradeBadgeWrap"></div>
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">전교과 내신등급 (낮을수록 우수)</label>
+      <div class="grade-display" id="gradeDisplay">3.2<small>등급</small></div>
+      <div class="slider-track"><input type="range" class="violet" id="gradeSlider" min="1.0" max="6.0" value="3.2" step="0.1"></div>
+      <div class="slider-labels"><span>1.0</span><span>3.5</span><span>6.0</span></div>
+    </div>
+  </div>
+
+  <!-- 전형 유형 -->
+  <div class="panel">
+    <div class="panel-title">🏛️ 전형 유형 설정</div>
+    <div class="toggle-group">
+      <button class="toggle-btn active" id="btnSeoRyu" onclick="setType('seoryu')">서류형<br><small style="font-weight:400;font-size:.65rem">서류 100%</small></button>
+      <button class="toggle-btn" id="btnMyeonjeob" onclick="setType('myeonjeob')">면접형<br><small style="font-weight:400;font-size:.65rem">서류 → 면접</small></button>
+    </div>
+
+    <div id="interviewSection">
+      <!-- 배수 선택 NEW -->
+      <div class="input-group">
+        <label class="input-label">1단계 선발 배수 <span class="new-tag">NEW</span></label>
+        <div class="btn-group cols4" id="bandBtns">
+          <div class="sel-btn" id="b3" onclick="setBand(3)">3배수<small>건국대·경희대</small></div>
+          <div class="sel-btn active-cyan" id="b4" onclick="setBand(4)">4배수<small>연세대·가천대</small></div>
+          <div class="sel-btn" id="b5" onclick="setBand(5)">5배수<small>고려대·이화여대</small></div>
+          <div class="sel-btn" id="b7" onclick="setBand(7)">7배수<small>한양대·성균관대</small></div>
+        </div>
+      </div>
+
+      <!-- 배수 내 서류 위치 NEW -->
+      <div class="input-group">
+        <label class="input-label">배수 내 서류 위치 <span class="new-tag">NEW</span></label>
+        <div style="font-size:.7rem;color:var(--txt3);margin-bottom:.5rem">1단계 합격자 중 서류평가 점수 위치 — 위치가 높을수록 면접 역전 부담 낮음</div>
+        <div class="btn-group cols3" id="posBtns">
+          <div class="sel-btn" id="posTop" onclick="setPos('top')">상위 ⅓<small>서류 경쟁력↑</small></div>
+          <div class="sel-btn active-amber" id="posMid" onclick="setPos('mid')">중위 ⅓<small>평균 수준</small></div>
+          <div class="sel-btn" id="posBot" onclick="setPos('bot')">하위 ⅓<small>면접 역전 필수</small></div>
+        </div>
+        <!-- Position bar visualization -->
+        <div class="pos-indicator" id="posIndicator" style="margin-top:.65rem"></div>
+      </div>
+
+      <!-- 면접 준비도 -->
+      <div class="input-group" style="margin-bottom:0">
+        <label class="input-label">면접 준비도</label>
+        <div class="btn-group cols3" id="intBtns">
+          <div class="sel-btn" id="iHigh" onclick="setInterview('high')">상<small>✅ 준비완료</small></div>
+          <div class="sel-btn active-amber" id="iMid" onclick="setInterview('mid')">중<small>⚡ 보통</small></div>
+          <div class="sel-btn" id="iLow" onclick="setInterview('low')">하<small>⚠️ 미흡</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 보정 메커니즘 -->
+  <div class="panel">
+    <div class="panel-title">⚙️ 보정 메커니즘</div>
+    <div class="coeff-box">
+      <div style="color:var(--txt3);margin-bottom:.25rem;font-size:.7rem">조정내신 계산식</div>
+      <div style="color:var(--cyan)">조정내신 = 전교과내신 × <span id="coeffDisplay" style="color:var(--amber)">0.91</span></div>
+      <div style="color:var(--txt3);margin-top:.4rem;font-size:.68rem">= <span id="calcDisplay" style="color:var(--green)">3.2 × 0.91 = 2.91</span></div>
+    </div>
+    <table style="width:100%;font-size:.71rem;border-collapse:collapse">
+      <tr><td style="color:var(--txt3);padding:.18rem 0">서류 등급</td><td id="infoDocGrade" style="text-align:right;font-weight:700;font-family:var(--mono)">B+급</td></tr>
+      <tr><td style="color:var(--txt3);padding:.18rem 0">내신 등급대</td><td id="infoGradeGroup" style="text-align:right;font-weight:700;font-family:var(--mono)">3등급대</td></tr>
+      <tr><td style="color:var(--txt3);padding:.18rem 0">보정계수</td><td id="infoCoeff" style="text-align:right;font-weight:700;font-family:var(--mono);color:var(--amber)">0.91</td></tr>
+      <tr><td style="color:var(--txt3);padding:.18rem 0">내신 개선폭</td><td id="infoImprove" style="text-align:right;font-weight:700;font-family:var(--mono);color:var(--green)">-0.29등급</td></tr>
+      <tr><td style="color:var(--txt3);padding:.18rem 0">보정 효과</td><td id="infoEffect" style="text-align:right;font-weight:700;font-family:var(--mono);color:var(--green)">9.1% 개선</td></tr>
+      <tr><td style="color:var(--txt3);padding:.18rem 0" id="posLabel3">배수 내 위치</td><td id="infoPosVal" style="text-align:right;font-weight:700;font-family:var(--mono);color:var(--amber)">중위 1/3</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── RIGHT: RESULTS ── -->
+<div class="right-col">
+
+  <!-- KEY RESULTS -->
+  <div class="panel">
+    <div class="panel-title">📊 핵심 결과</div>
+    <div class="result-grid">
+      <div class="result-card">
+        <div class="rc-label">조정 내신</div>
+        <div class="rc-val" id="adjGPAVal" style="color:var(--green)">2.91</div>
+        <div class="rc-sub" id="adjGPASub">3.2 → <strong style="color:var(--green)">2.91</strong> (▲0.29 개선)</div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label">선택 배수 · 서류 위치</div>
+        <div class="rc-val" id="bandPosVal" style="color:var(--cyan);font-size:1.5rem">4배수 중위</div>
+        <div class="rc-sub" id="bandPosSub">조정내신 기준 1단계 통과 가능</div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label">최종 합격 확률</div>
+        <div class="rc-val" id="probVal" style="color:var(--amber)">52%</div>
+        <div class="rc-sub" id="probSub">4배수 중위 × 면접 중</div>
+      </div>
+    </div>
+    <!-- improvement row -->
+    <div style="margin-top:1.1rem;padding:.9rem;background:var(--surface2);border-radius:.75rem;border:1px solid var(--border)">
+      <div style="font-size:.68rem;font-weight:700;color:var(--txt3);margin-bottom:.55rem;letter-spacing:.08em">내신 보정 시각화</div>
+      <div class="improve-row">
+        <div><div style="font-size:.65rem;color:var(--txt3);margin-bottom:.15rem">원래 내신</div><div class="imp-before" id="impBefore">3.2등급</div></div>
+        <div class="imp-arrow">→</div>
+        <div><div style="font-size:.65rem;color:var(--txt3);margin-bottom:.15rem">조정 내신</div><div class="imp-after" id="impAfter">2.91등급</div></div>
+        <div class="imp-delta" id="impDelta">▲ 0.29등급 향상</div>
+        <div style="margin-left:auto"><div id="verdictBadge" class="verdict">합격 가능</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW -->
+  <div class="charts-row">
+    <div class="panel">
+      <div class="panel-title">서류평가 점수 게이지</div>
+      <div class="chart-wrap"><canvas id="gaugeChart"></canvas></div>
+      <div style="text-align:center;margin-top:.4rem"><span id="gaugeLabel" class="grade-badge">B+급</span></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">내신 보정 전/후</div>
+      <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Prob by position chart -->
+  <div class="panel">
+    <div class="panel-title">배수 내 위치별 합격 확률 비교 <span class="new-tag">NEW</span></div>
+    <div style="height:200px"><canvas id="posChart"></canvas></div>
+    <div style="font-size:.7rem;color:var(--txt3);margin-top:.6rem">* 현재 선택된 배수(<span id="posChartBand">4배수</span>) 기준으로, 서류 위치에 따른 면접 준비도별 합격 확률 변화</div>
+  </div>
+</div>
+</main>
+
+<!-- ── 보정계수 매트릭스 ── -->
+<div class="section-divider">보정계수 매트릭스 (현재 위치 강조)</div>
+<div class="fullwidth">
+  <div class="panel">
+    <div class="panel-title">⚖️ 내신 보정계수 전체 매트릭스</div>
+    <p style="font-size:.76rem;color:var(--txt2);margin-bottom:.9rem">🟦 현재 선택된 구간이 <strong style="color:var(--cyan)">시안색 테두리</strong>로 강조됩니다. 계수가 낮을수록 내신 개선 효과가 큽니다.</p>
+    <div class="heatmap-wrap"><table class="heatmap" id="heatmapTable"></table></div>
+    <div style="display:flex;gap:1.2rem;margin-top:.9rem;flex-wrap:wrap">
+      <div style="font-size:.7rem;color:var(--txt2);display:flex;align-items:center;gap:.35rem"><div style="width:13px;height:13px;border-radius:3px;background:rgba(6,182,212,.55)"></div>낮은 계수 (큰 보정)</div>
+      <div style="font-size:.7rem;color:var(--txt2);display:flex;align-items:center;gap:.35rem"><div style="width:13px;height:13px;border-radius:3px;background:rgba(59,130,246,.25)"></div>중간 계수</div>
+      <div style="font-size:.7rem;color:var(--txt2);display:flex;align-items:center;gap:.35rem"><div style="width:13px;height:13px;border-radius:3px;background:rgba(100,100,120,.2)"></div>높은 계수 (소폭 보정)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 3D 합격 확률 매트릭스 ── -->
+<div class="section-divider">3차원 합격 확률 매트릭스 — 배수 × 서류위치 × 면접준비도</div>
+<div class="fullwidth">
+  <div class="panel">
+    <div class="panel-title">🎯 3차원 합격 확률 정밀 매트릭스 <span class="new-tag">NEW</span></div>
+    <p style="font-size:.76rem;color:var(--txt2);margin-bottom:.9rem">
+      🟦 현재 학생의 위치(배수 × 서류 위치 × 면접준비도)가 <strong style="color:var(--cyan)">강조</strong>됩니다.
+      배수가 높을수록, 서류 위치가 하위일수록 면접의 중요성이 커집니다.
+    </p>
+    <div class="prob3d-wrap"><table class="prob3d" id="prob3dMatrix"></table></div>
+    <div style="margin-top:.8rem;font-size:.7rem;color:var(--txt2);display:flex;gap:1.5rem;flex-wrap:wrap">
+      <span>◎ 80%+</span><span>○ 60~79%</span><span>△ 40~59%</span><span>▲ 20~39%</span><span>✕ 20% 미만</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── 배수별 바 차트 & 대학 참고 ── -->
+<div class="section-divider">배수별 합격 확률 분포 & 대학별 배수 참고</div>
+<div class="fullwidth">
+  <div class="panel">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem">
+      <!-- Left: band vis -->
+      <div>
+        <div class="panel-title" style="margin-bottom:.7rem">현재 면접 준비도 기준 — 배수·위치별 합격 확률</div>
+        <div class="band-vis" id="bandVis"></div>
+        <div style="font-size:.7rem;color:var(--txt3);margin-top:.6rem;line-height:1.65">
+          * 각 배수의 상위/중위/하위 1/3 위치별 합격 확률<br>
+          * 현재 선택된 배수+위치 조합이 강조 표시됩니다<br>
+          * 서류형은 서류 점수가 직접 합격을 결정합니다
+        </div>
+      </div>
+      <!-- Right: university reference -->
+      <div>
+        <div class="panel-title" style="margin-bottom:.7rem">배수별 주요 대학 현황 참고</div>
+        <div style="overflow-x:auto">
+          <table class="univ-ref" id="univRefTable"></table>
+        </div>
+        <div style="font-size:.68rem;color:var(--txt3);margin-top:.5rem">* 선택된 배수 대학이 강조 표시됩니다 (클릭하여 배수 변경)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 종합 판정 ── -->
+<div class="section-divider">상담용 종합 판정 카드</div>
+<div class="fullwidth">
+  <div class="panel">
+    <div class="panel-title">📋 종합 판정 요약</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.9rem" id="summaryCards"></div>
+  </div>
+</div>
+
+<footer>
+  맥에듀테크 · 시대학원 AI입시연구소 · 학종 보정계수 시뮬레이터 v2.0<br>
+  본 시뮬레이션은 컨설팅 참고용이며 실제 입시 결과와 차이가 있을 수 있습니다.
+</footer>
+
+<script>
+
+// ─────────────────────────────────────────────
+// 0. 테마 (다크/라이트 모드)
+// ─────────────────────────────────────────────
+let currentTheme = localStorage.getItem('hakjong_theme') || 'dark';
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const isDark = theme === 'dark';
+  document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+  document.getElementById('themeLabel').textContent = isDark ? '라이트 모드' : '다크 모드';
+  // Chart.js 색상 업데이트
+  const tickClr = isDark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.45)';
+  const gridClr = isDark ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.07)';
+  const labelClr = isDark ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.65)';
+  [gaugeChart, compareChart, posChart].forEach(c => {
+    if (!c) return;
+    if (c.options.scales) {
+      Object.values(c.options.scales).forEach(sc => {
+        if (sc.ticks) sc.ticks.color = sc.axis === 'y' || sc.type !== 'category' ? tickClr : labelClr;
+        if (sc.grid) sc.grid.color = gridClr;
+      });
+    }
+    c.update('none');
+  });
+  localStorage.setItem('hakjong_theme', theme);
+  currentTheme = theme;
+}
+function toggleTheme() {
+  applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+}
+// ─────────────────────────────────────────────
+// 1. 상수 데이터
+// ─────────────────────────────────────────────
+const COEFF_MATRIX = [
+  [0.93,0.94,0.95,0.96,0.97,0.98], // 1등급대
+  [0.88,0.90,0.92,0.93,0.95,0.96], // 2등급대
+  [0.84,0.87,0.89,0.91,0.93,0.94], // 3등급대
+  [0.81,0.84,0.86,0.88,0.91,0.92], // 4등급대
+  [0.79,0.82,0.84,0.86,0.89,0.90], // 5등급대
+];
+const DOC_GRADES = ['S급','A+급','A급','B+급','B급','B-급'];
+const DOC_RANGES = ['93+','90~92','87~89','84~86','81~83','78~80'];
+const GRADE_GROUPS = ['1등급대','2등급대','3등급대','4등급대','5등급대'];
+
+// 3차원 합격 확률 [배수][위치(top/mid/bot)][면접(high/mid/low)]
+const ADM_PROB3D = {
+  3: {
+    top: [85,75,55],  // 3배수 상위 1/3 = 1위권 수준
+    mid: [72,58,38],  // 3배수 중위 1/3
+    bot: [55,38,18],  // 3배수 하위 1/3 = 탈락 위험
+  },
+  4: {
+    top: [82,70,52],  // 4배수 상위 1/3
+    mid: [68,52,32],  // 4배수 중위 1/3
+    bot: [48,30,14],  // 4배수 하위 1/3
+  },
+  5: {
+    top: [78,65,48],  // 5배수 상위 1/3
+    mid: [62,48,28],  // 5배수 중위 1/3
+    bot: [42,26,12],  // 5배수 하위 1/3
+  },
+  7: {
+    top: [72,58,40],  // 7배수 상위 1/3
+    mid: [55,40,22],  // 7배수 중위 1/3
+    bot: [35,20,8],   // 7배수 하위 1/3
+  },
+};
+
+// 대학 참고 데이터
+const UNIV_REF = [
+  { band:3, univs:'건국대(KU자기추천), 경희대(네오르네상스), 서울시립대(면접형), 중앙대(탐구형인재), 국민대(국민프런티어), 아주대(ACE인재)' },
+  { band:4, univs:'연세대(활동우수형), 가천대(바람개비), 숙명여대(숙명인재), 가톨릭대(학교장추천/면접), 경희대(의약학 계열)' },
+  { band:5, univs:'고려대(계열적합형), 이화여대(미래인재 면접형), 연세대(국제형), 서울여대(바롬인재), 동국대(참사람)' },
+  { band:7, univs:'한양대(면접형), 성균관대(성균인재·과학인재), 서울대(지역균형: 3배수 / 일반: 2배수)' },
+];
+
+// 서류형 합격 확률
+const SEORYU_PROB = { 93:95, 90:88, 87:78, 84:65, 81:50, 0:35 };
+
+// 상태
+let docScore=86, gpa=3.2, examType='seoryu', interviewLevel='mid', bandMultiple=4, docPosition='mid';
+
+// ─────────────────────────────────────────────
+// 2. 순수 로직
+// ─────────────────────────────────────────────
+function getDocGradeIdx(s) {
+  if(s>=93)return 0; if(s>=90)return 1; if(s>=87)return 2;
+  if(s>=84)return 3; if(s>=81)return 4; return 5;
+}
+function getGradeGroupIdx(g) {
+  if(g<2)return 0; if(g<3)return 1; if(g<4)return 2; if(g<5)return 3; return 4;
+}
+function getCoeff(ds,g) { return COEFF_MATRIX[getGradeGroupIdx(g)][getDocGradeIdx(ds)]; }
+function getAdjGPA(g,c) { return Math.round(g*c*100)/100; }
+
+// 1단계 통과 여부 (조정내신 기준으로 대략 판단)
+function canPass1Stage(adjGPA, band) {
+  // 대략적 기준: 배수 × 0.4 만큼 더 여유
+  const threshold = 1.5 + (band * 0.5);
+  return adjGPA < threshold;
+}
+
+function getProb3D(band, pos, intv) {
+  const intIdx = {high:0,mid:1,low:2}[intv];
+  return ADM_PROB3D[band][pos][intIdx];
+}
+function getSeoRyuProb(ds) {
+  if(ds>=93)return 95; if(ds>=90)return 88; if(ds>=87)return 78;
+  if(ds>=84)return 65; if(ds>=81)return 50; return 35;
+}
+function getDocGradeColor(i) {
+  return ['#06b6d4','#3b82f6','#8b5cf6','#f59e0b','#f97316','#ef4444'][i];
+}
+function getProbColor(p) {
+  if(p>=80)return'#10b981'; if(p>=60)return'#34d399'; if(p>=40)return'#f59e0b';
+  if(p>=20)return'#fb923c'; return'#ef4444';
+}
+function getProbSymbol(p) {
+  if(p>=80)return'◎'; if(p>=60)return'○'; if(p>=40)return'△';
+  if(p>=20)return'▲'; return'✕';
+}
+function getVerdictText(p, type) {
+  if(type==='seoryu'){
+    if(p>=90)return{t:'적극 지원',c:'#10b981',bg:'rgba(16,185,129,.15)'};
+    if(p>=78)return{t:'안정 지원',c:'#34d399',bg:'rgba(52,211,153,.12)'};
+    if(p>=65)return{t:'적정 지원',c:'#f59e0b',bg:'rgba(245,158,11,.12)'};
+    return{t:'신중 검토',c:'#ef4444',bg:'rgba(239,68,68,.12)'};
+  }
+  if(p>=75)return{t:'합격 유력',c:'#10b981',bg:'rgba(16,185,129,.15)'};
+  if(p>=55)return{t:'합격 가능',c:'#f59e0b',bg:'rgba(245,158,11,.12)'};
+  if(p>=35)return{t:'경계 구간',c:'#fb923c',bg:'rgba(251,146,60,.12)'};
+  if(p>=20)return{t:'위험 구간',c:'#f43f5e',bg:'rgba(244,63,94,.12)'};
+  return{t:'불합격 위험',c:'#ef4444',bg:'rgba(239,68,68,.12)'};
+}
+const POS_KOR = {top:'상위 1/3',mid:'중위 1/3',bot:'하위 1/3'};
+const BAND_COLOR = {3:'#10b981',4:'#06b6d4',5:'#8b5cf6',7:'#f59e0b'};
+
+// ─────────────────────────────────────────────
+// 3. 차트 인스턴스
+// ─────────────────────────────────────────────
+let gaugeChart, compareChart, posChart;
+
+function initGauge() {
+  gaugeChart = new Chart(document.getElementById('gaugeChart').getContext('2d'), {
+    type:'doughnut',
+    data:{ datasets:[{ data:[86,100-86], backgroundColor:['rgba(59,130,246,.9)','rgba(255,255,255,.04)'],
+      borderColor:['transparent','transparent'], borderWidth:0, circumference:270, rotation:225 }] },
+    options:{ cutout:'72%', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{enabled:false} }, animation:{animateRotate:true,duration:600} }
+  });
+}
+function initCompare() {
+  compareChart = new Chart(document.getElementById('compareChart').getContext('2d'), {
+    type:'bar',
+    data:{ labels:['원래 내신','조정 내신'], datasets:[{
+      data:[3.2,2.91], backgroundColor:['rgba(139,92,246,.6)','rgba(16,185,129,.7)'],
+      borderColor:['#8b5cf6','#10b981'], borderWidth:1.5, borderRadius:7 }] },
+    options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{label:c=>`${c.raw.toFixed(2)} 등급`} } },
+      scales:{
+        x:{ reverse:true, min:0, max:7, grid:{color:'rgba(255,255,255,.04)'},
+          ticks:{color:'rgba(255,255,255,.35)',font:{size:10},callback:v=>v+'등급'} },
+        y:{ grid:{display:false}, ticks:{color:'rgba(255,255,255,.6)',font:{size:11,weight:'600'}} }
+      }, animation:{duration:450} }
+  });
+}
+function initPosChart() {
+  posChart = new Chart(document.getElementById('posChart').getContext('2d'), {
+    type:'bar',
+    data:{
+      labels:['면접 상', '면접 중', '면접 하'],
+      datasets:[
+        { label:'상위 1/3', data:[82,70,52], backgroundColor:'rgba(16,185,129,.75)', borderColor:'#10b981', borderWidth:1.5, borderRadius:6 },
+        { label:'중위 1/3', data:[68,52,32], backgroundColor:'rgba(245,158,11,.75)', borderColor:'#f59e0b', borderWidth:1.5, borderRadius:6 },
+        { label:'하위 1/3', data:[48,30,14], backgroundColor:'rgba(244,63,94,.65)', borderColor:'#f43f5e', borderWidth:1.5, borderRadius:6 },
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'bottom', labels:{ color:'rgba(255,255,255,.6)', font:{size:11}, padding:12 } },
+        tooltip:{ callbacks:{label:c=>`${c.dataset.label}: ${c.raw}%`} } },
+      scales:{
+        y:{ min:0, max:100, grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'rgba(255,255,255,.35)',font:{size:10},callback:v=>v+'%'} },
+        x:{ grid:{display:false}, ticks:{color:'rgba(255,255,255,.6)',font:{size:11}} }
+      }, animation:{duration:450} }
+  });
+}
+
+// ─────────────────────────────────────────────
+// 4. 히트맵
+// ─────────────────────────────────────────────
+function buildHeatmap() {
+  const tbl = document.getElementById('heatmapTable');
+  let h = '<thead><tr><th></th>';
+  DOC_GRADES.forEach((g,i)=>{ h+=`<th>${g}<br><small style="color:var(--txt3);font-weight:400">${DOC_RANGES[i]}</small></th>`; });
+  h += '</tr></thead><tbody>';
+  COEFF_MATRIX.forEach((row,ri)=>{
+    h += `<tr><th style="text-align:left">${GRADE_GROUPS[ri]}</th>`;
+    row.forEach((v,ci)=>{
+      const t=(0.99-v)/(0.99-0.79);
+      const r=Math.round(6+6*t), g2=Math.round(182+(82-182)*t), b2=Math.round(212+(130-212)*t);
+      const a=0.15+0.55*t, color=`rgba(${r},${g2},${b2},${a})`;
+      h += `<td><div class="hm-cell" id="hm_${ri}_${ci}" style="background:${color};color:rgba(255,255,255,${0.6+0.4*t})">${v.toFixed(2)}</div></td>`;
+    });
+    h += '</tr>';
+  });
+  tbl.innerHTML = h + '</tbody>';
+}
+function updateHeatmap() {
+  document.querySelectorAll('.hm-cell').forEach(el=>el.classList.remove('active'));
+  const el = document.getElementById(`hm_${getGradeGroupIdx(gpa)}_${getDocGradeIdx(docScore)}`);
+  if(el) el.classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// 5. 3D 확률 매트릭스
+// ─────────────────────────────────────────────
+function build3DMatrix() {
+  const tbl = document.getElementById('prob3dMatrix');
+  let h = '<thead><tr>';
+  h += '<th style="min-width:60px">배수</th><th style="min-width:70px">서류 위치</th>';
+  h += '<th>면접 상</th><th>면접 중</th><th>면접 하</th></tr></thead><tbody>';
+  [3,4,5,7].forEach(band=>{
+    const bc = BAND_COLOR[band];
+    h += `<tr><td class="row-band" rowspan="3" style="color:${bc};border-left:3px solid ${bc}">${band}배수</td>`;
+    ['top','mid','bot'].forEach((pos,pi)=>{
+      const probs = ADM_PROB3D[band][pos];
+      const posLabel = pos==='top'?'상위 1/3':pos==='mid'?'중위 1/3':'하위 1/3';
+      if(pi>0) h += '<tr>';
+      h += `<td class="row-pos">${posLabel}</td>`;
+      probs.forEach((p,ii)=>{
+        const a=0.08+0.55*(p/100);
+        const clr=getProbColor(p);
+        const sym=getProbSymbol(p);
+        const cellId = `p3d_${band}_${pos}_${ii}`;
+        h += `<td><div class="p3d-cell" id="${cellId}" style="background:${clr}${Math.round(a*255).toString(16).padStart(2,'0')};color:${clr}">
+          ${sym}<br><small style="font-size:.67rem;font-family:var(--mono)">${p}%</small></div></td>`;
+      });
+      h += '</tr>';
+    });
+  });
+  tbl.innerHTML = h + '</tbody>';
+}
+function update3DMatrix() {
+  document.querySelectorAll('.p3d-cell').forEach(el=>el.classList.remove('active'));
+  if(examType==='myeonjeob'){
+    const intIdx={high:0,mid:1,low:2}[interviewLevel];
+    const cellId = `p3d_${bandMultiple}_${docPosition}_${intIdx}`;
+    const el = document.getElementById(cellId);
+    if(el) el.classList.add('active');
+  }
+}
+
+// ─────────────────────────────────────────────
+// 6. 배수별 바 시각화
+// ─────────────────────────────────────────────
+function buildBandVis() {
+  const wrap = document.getElementById('bandVis');
+  const intIdx = {high:0,mid:1,low:2}[interviewLevel];
+  let h = '';
+  [3,4,5,7].forEach(band=>{
+    const bc = BAND_COLOR[band];
+    ['top','mid','bot'].forEach(pos=>{
+      const p = ADM_PROB3D[band][pos][intIdx];
+      const isActive = (band===bandMultiple && pos===docPosition && examType==='myeonjeob');
+      const posKor = pos==='top'?'상위':pos==='mid'?'중위':'하위';
+      h += `<div class="band-row${isActive?' active-row':''}">
+        <div class="band-label-wrap">
+          <div class="band-label" style="color:${isActive?'var(--cyan)':bc}">${band}배수</div>
+          <div class="band-pos-label">${posKor} 1/3</div>
+        </div>
+        <div class="band-bar-wrap">
+          <div class="band-bar" style="width:${p}%;background:${isActive?bc:bc+'99'}"></div>
+          <span class="band-pct">${p}%</span>
+        </div>
+      </div>`;
+    });
+  });
+  wrap.innerHTML = h;
+}
+
+// ─────────────────────────────────────────────
+// 7. 대학 참고 테이블
+// ─────────────────────────────────────────────
+function buildUnivRef() {
+  const tbl = document.getElementById('univRefTable');
+  let h = '<thead><tr><th>배수</th><th>주요 대학 및 전형</th></tr></thead><tbody>';
+  UNIV_REF.forEach(({band,univs})=>{
+    const isActive = (band===bandMultiple);
+    const bc = BAND_COLOR[band];
+    h += `<tr class="${isActive?'active-univ':''}" onclick="setBand(${band})" style="cursor:pointer">
+      <td class="badge-cell" style="color:${bc};border-left:3px solid ${bc};font-size:.9rem">${band}배수</td>
+      <td style="font-size:.72rem;color:${isActive?'var(--cyan)':'var(--txt2)'}">${univs}</td>
+    </tr>`;
+  });
+  tbl.innerHTML = h + '</tbody>';
+}
+
+// ─────────────────────────────────────────────
+// 8. 위치 인디케이터
+// ─────────────────────────────────────────────
+function buildPosIndicator() {
+  const wrap = document.getElementById('posIndicator');
+  const segs = [
+    {pos:'top',label:'상위 ⅓',c:'var(--green)'},
+    {pos:'mid',label:'중위 ⅓',c:'var(--amber)'},
+    {pos:'bot',label:'하위 ⅓',c:'var(--rose)'},
+  ];
+  wrap.innerHTML = segs.map(({pos,label,c})=>`
+    <div style="flex:1;text-align:center">
+      <div style="height:8px;border-radius:4px;background:${pos===docPosition?c:'rgba(255,255,255,.08)'};transition:all .3s;margin-bottom:.3rem"></div>
+      <span style="font-size:.62rem;color:${pos===docPosition?c:'var(--txt3)'};font-weight:${pos===docPosition?'700':'400'}">${label}</span>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────────
+// 9. 종합 판정 카드
+// ─────────────────────────────────────────────
+function buildSummary(prob) {
+  const coeff = getCoeff(docScore,gpa);
+  const adjGPA = getAdjGPA(gpa,coeff);
+  const verdict = getVerdictText(prob, examType);
+  const docGradeIdx = getDocGradeIdx(docScore);
+  const docClr = getDocGradeColor(docGradeIdx);
+  const intKor = {high:'상 (준비완료)',mid:'중 (보통)',low:'하 (미흡)'}[interviewLevel];
+
+  const items = examType==='seoryu' ? [
+    {icon:'📋',label:'서류평가 점수',val:`${docScore}점`,sub:`서류 ${DOC_GRADES[docGradeIdx]}`,clr:docClr},
+    {icon:'📊',label:'전교과 내신',val:`${gpa}등급`,sub:GRADE_GROUPS[getGradeGroupIdx(gpa)],clr:'var(--violet)'},
+    {icon:'⚖️',label:'보정계수',val:coeff.toFixed(2),sub:`내신 ${((1-coeff)*100).toFixed(0)}% 개선`,clr:'var(--amber)'},
+    {icon:'✨',label:'조정 내신',val:`${adjGPA}등급`,sub:`▲${(gpa-adjGPA).toFixed(2)}등급 향상`,clr:'var(--green)'},
+    {icon:'🏛️',label:'전형',val:'서류형',sub:'서류 100% 일괄합산',clr:'var(--cyan)'},
+    {icon:'🎯',label:'최종 판정',val:verdict.t,sub:`합격 확률 ${prob}%`,clr:verdict.c},
+  ] : [
+    {icon:'📋',label:'서류평가 점수',val:`${docScore}점`,sub:`서류 ${DOC_GRADES[docGradeIdx]}`,clr:docClr},
+    {icon:'✨',label:'조정 내신',val:`${adjGPA}등급`,sub:`▲${(gpa-adjGPA).toFixed(2)}등급 향상`,clr:'var(--green)'},
+    {icon:'📐',label:'선택 배수',val:`${bandMultiple}배수`,sub:UNIV_REF.find(r=>r.band===bandMultiple)?.univs.split(',')[0]||'',clr:BAND_COLOR[bandMultiple]},
+    {icon:'📍',label:'배수 내 위치',val:POS_KOR[docPosition],sub:`서류 경쟁력 ${docPosition==='top'?'높음':docPosition==='mid'?'보통':'낮음'}`,clr:docPosition==='top'?'var(--green)':docPosition==='mid'?'var(--amber)':'var(--rose)'},
+    {icon:'🎤',label:'면접 준비도',val:`면접 ${intKor.split(' ')[0]}`,sub:intKor,clr:interviewLevel==='high'?'var(--green)':interviewLevel==='mid'?'var(--amber)':'var(--rose)'},
+    {icon:'🎯',label:'최종 판정',val:verdict.t,sub:`합격 확률 ${prob}%`,clr:verdict.c},
+  ];
+  document.getElementById('summaryCards').innerHTML = items.map(it=>`
+    <div style="background:rgba(0,0,0,.25);border:1px solid ${it.clr}33;border-radius:.9rem;padding:.9rem 1.1rem;display:flex;align-items:center;gap:.8rem">
+      <div style="font-size:1.4rem">${it.icon}</div>
+      <div>
+        <div style="font-size:.63rem;font-weight:700;color:var(--txt3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.15rem">${it.label}</div>
+        <div style="font-family:var(--mono);font-size:1.15rem;font-weight:800;color:${it.clr};line-height:1.1">${it.val}</div>
+        <div style="font-size:.68rem;color:var(--txt2);margin-top:.15rem">${it.sub}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────
+// 10. MAIN UPDATE
+// ─────────────────────────────────────────────
+function update() {
+  const coeff = getCoeff(docScore,gpa);
+  const adjGPA = getAdjGPA(gpa,coeff);
+  const docGradeIdx = getDocGradeIdx(docScore);
+  const docClr = getDocGradeColor(docGradeIdx);
+  const docGrade = DOC_GRADES[docGradeIdx];
+  const improvement = gpa - adjGPA;
+
+  const prob = examType==='seoryu'
+    ? getSeoRyuProb(docScore)
+    : getProb3D(bandMultiple, docPosition, interviewLevel);
+
+  const verdict = getVerdictText(prob, examType);
+  const intIdx = {high:0,mid:1,low:2}[interviewLevel];
+
+  // ── 스코어 표시 ──
+  document.getElementById('scoreDisplay').innerHTML = `${docScore}<small>점</small>`;
+  document.getElementById('gradeDisplay').innerHTML = `${gpa.toFixed(1)}<small>등급</small>`;
+  document.getElementById('docGradeBadgeWrap').innerHTML =
+    `<span class="grade-badge" style="background:${docClr}22;color:${docClr};border:1px solid ${docClr}44;font-size:.82rem;padding:.25rem .9rem">${docGrade} (${DOC_RANGES[docGradeIdx]}점)</span>`;
+  document.getElementById('gaugeLabel').textContent = docGrade;
+  document.getElementById('gaugeLabel').style.background = `${docClr}22`;
+  document.getElementById('gaugeLabel').style.color = docClr;
+
+  // ── 결과 카드 ──
+  document.getElementById('adjGPAVal').textContent = adjGPA.toFixed(2);
+  document.getElementById('adjGPASub').innerHTML =
+    `${gpa.toFixed(1)} → <strong style="color:var(--green)">${adjGPA.toFixed(2)}</strong> (▲${improvement.toFixed(2)} 개선)`;
+
+  const bpc = BAND_COLOR[bandMultiple];
+  document.getElementById('bandPosVal').textContent =
+    examType==='seoryu' ? '서류형 (면접 없음)' : `${bandMultiple}배수 ${POS_KOR[docPosition]}`;
+  document.getElementById('bandPosVal').style.color = examType==='seoryu' ? 'var(--cyan)' : bpc;
+  document.getElementById('bandPosSub').textContent =
+    examType==='seoryu' ? '서류 100% 일괄합산 전형' : `조정내신 ${adjGPA.toFixed(2)} → 1단계 통과 ${canPass1Stage(adjGPA,bandMultiple)?'가능':'불투명'}`;
+
+  document.getElementById('probVal').textContent = `${prob}%`;
+  document.getElementById('probVal').style.color = getProbColor(prob);
+  document.getElementById('probSub').textContent =
+    examType==='seoryu' ? `서류 ${docGrade} 기준`
+    : `${bandMultiple}배수 ${POS_KOR[docPosition]} × 면접 ${intIdx===0?'상':intIdx===1?'중':'하'}`;
+
+  // ── 개선 행 ──
+  document.getElementById('impBefore').textContent = `${gpa.toFixed(1)}등급`;
+  document.getElementById('impAfter').textContent = `${adjGPA.toFixed(2)}등급`;
+  document.getElementById('impDelta').textContent = `▲ ${improvement.toFixed(2)}등급 향상`;
+  const vb = document.getElementById('verdictBadge');
+  vb.textContent = verdict.t;
+  vb.style.background = verdict.bg;
+  vb.style.border = `1px solid ${verdict.c}55`;
+  vb.style.color = verdict.c;
+
+  // ── 보정 패널 ──
+  document.getElementById('coeffDisplay').textContent = coeff.toFixed(2);
+  document.getElementById('calcDisplay').textContent = `${gpa.toFixed(1)} × ${coeff.toFixed(2)} = ${adjGPA.toFixed(2)}`;
+  document.getElementById('infoDocGrade').textContent = docGrade;
+  document.getElementById('infoDocGrade').style.color = docClr;
+  document.getElementById('infoGradeGroup').textContent = GRADE_GROUPS[getGradeGroupIdx(gpa)];
+  document.getElementById('infoCoeff').textContent = coeff.toFixed(2);
+  document.getElementById('infoImprove').textContent = `-${improvement.toFixed(2)}등급`;
+  document.getElementById('infoEffect').textContent = `${((1-coeff)*100).toFixed(1)}% 개선`;
+  document.getElementById('infoPosVal').textContent = examType==='seoryu' ? '해당없음(서류형)' : POS_KOR[docPosition];
+  document.getElementById('posLabel3').textContent = '배수 내 위치';
+
+  // ── 면접 섹션 활성화 ──
+  const sec = document.getElementById('interviewSection');
+  sec.style.opacity = examType==='seoryu'?'0.3':'1';
+  sec.style.pointerEvents = examType==='seoryu'?'none':'auto';
+
+  // ── 차트 업데이트 ──
+  if(gaugeChart){
+    gaugeChart.data.datasets[0].data = [docScore-70, 30-(docScore-70)];
+    gaugeChart.data.datasets[0].backgroundColor[0] = docClr+'cc';
+    gaugeChart.update();
+  }
+  if(compareChart){
+    compareChart.data.datasets[0].data = [parseFloat(gpa.toFixed(2)), parseFloat(adjGPA.toFixed(2))];
+    compareChart.update();
+  }
+  if(posChart){
+    const bd = ADM_PROB3D[bandMultiple];
+    posChart.data.datasets[0].data = bd.top;
+    posChart.data.datasets[1].data = bd.mid;
+    posChart.data.datasets[2].data = bd.bot;
+    posChart.update();
+    document.getElementById('posChartBand').textContent = `${bandMultiple}배수`;
+  }
+
+  // ── 위치 인디케이터 ──
+  buildPosIndicator();
+
+  // ── 매트릭스 & 시각화 ──
+  updateHeatmap();
+  update3DMatrix();
+  buildBandVis();
+  buildUnivRef();
+  buildSummary(prob);
+}
+
+// ─────────────────────────────────────────────
+// 11. 이벤트 핸들러
+// ─────────────────────────────────────────────
+document.getElementById('scoreSlider').addEventListener('input', e=>{ docScore=parseFloat(e.target.value); update(); });
+document.getElementById('gradeSlider').addEventListener('input', e=>{ gpa=parseFloat(e.target.value); update(); });
+
+function setType(type) {
+  examType = type;
+  document.getElementById('btnSeoRyu').classList.toggle('active', type==='seoryu');
+  document.getElementById('btnMyeonjeob').classList.toggle('active', type==='myeonjeob');
+  update();
+}
+
+function setBand(n) {
+  bandMultiple = n;
+  [3,4,5,7].forEach(b=>{
+    const el = document.getElementById(`b${b}`);
+    el.className = 'sel-btn' + (b===n?' active-cyan':'');
+  });
+  update();
+}
+
+function setPos(pos) {
+  docPosition = pos;
+  ['top','mid','bot'].forEach(p=>{
+    const el = document.getElementById('pos'+p.charAt(0).toUpperCase()+p.slice(1));
+    const activeClass = p==='top'?'active-green':p==='mid'?'active-amber':'active-rose';
+    el.className = 'sel-btn' + (p===pos?' '+activeClass:'');
+  });
+  update();
+}
+
+function setInterview(level) {
+  interviewLevel = level;
+  ['high','mid','low'].forEach(l=>{
+    const el = document.getElementById('i'+l.charAt(0).toUpperCase()+l.slice(1));
+    const ac = l==='high'?'active-green':l==='mid'?'active-amber':'active-rose';
+    el.className = 'sel-btn' + (l===level?' '+ac:'');
+  });
+  update();
+}
+
+// ─────────────────────────────────────────────
+// 12. 접기/펴기 토글
+// ─────────────────────────────────────────────
+function toggleCollapse(id) {
+  const body = document.getElementById(id + 'Body');
+  const arrow = document.getElementById(id + 'Arrow');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  arrow.classList.toggle('open', !isOpen);
+}
+
+// ─────────────────────────────────────────────
+// 13. 내보내기 (이미지 / PDF / 인쇄)
+// ─────────────────────────────────────────────
+function setExportStatus(msg) {
+  document.getElementById('exportStatus').textContent = msg;
+}
+function setSpinner(id, on) {
+  const el = document.getElementById(id);
+  el.style.display = on ? 'inline-block' : 'none';
+}
+function setBtnDisabled(ids, disabled) {
+  ids.forEach(id => { const el = document.getElementById(id); if(el) el.disabled = disabled; });
+}
+
+async function captureAll() {
+  // 임시로 모든 collapse 펴기
+  const bodies = document.querySelectorAll('.collapse-body');
+  const wasOpen = Array.from(bodies).map(b => b.classList.contains('open'));
+  bodies.forEach(b => b.classList.add('open'));
+  // 잠깐 기다려서 애니메이션 적용
+  await new Promise(r => setTimeout(r, 350));
+
+  const target = document.body;
+  const canvas = await html2canvas(target, {
+    scale: 2,
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: '#040c1a',
+    logging: false,
+    windowWidth: document.documentElement.scrollWidth,
+    windowHeight: document.documentElement.scrollHeight,
+    scrollX: 0, scrollY: 0,
+  });
+
+  // 원래 상태 복원
+  bodies.forEach((b, i) => { if(!wasOpen[i]) b.classList.remove('open'); });
+  return canvas;
+}
+
+async function doSaveImage() {
+  setBtnDisabled(['btnImg','btnPdf'], true);
+  setSpinner('spinImg', true);
+  setExportStatus('이미지 생성 중...');
+  try {
+    const canvas = await captureAll();
+    const link = document.createElement('a');
+    const now = new Date();
+    const ts = now.getFullYear() + ('0'+(now.getMonth()+1)).slice(-2) + ('0'+now.getDate()).slice(-2)
+             + '_' + ('0'+now.getHours()).slice(-2) + ('0'+now.getMinutes()).slice(-2);
+    link.download = `학종_보정계수_시뮬레이터_${ts}.png`;
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+    setExportStatus('✅ 이미지 저장 완료');
+  } catch(e) {
+    setExportStatus('❌ 오류: ' + e.message);
+    console.error(e);
+  } finally {
+    setSpinner('spinImg', false);
+    setBtnDisabled(['btnImg','btnPdf'], false);
+    setTimeout(() => setExportStatus(''), 3500);
+  }
+}
+
+async function doSavePDF() {
+  setBtnDisabled(['btnImg','btnPdf'], true);
+  setSpinner('spinPdf', true);
+  setExportStatus('PDF 생성 중 (잠시 대기)...');
+  try {
+    const canvas = await captureAll();
+    const { jsPDF } = window.jspdf;
+    const imgW = canvas.width;
+    const imgH = canvas.height;
+    // A4 landscape or portrait — 컨텐츠가 넓으므로 A3 landscape 활용
+    const pageW = 420; // A3 width mm
+    const pageH = Math.round(imgH / imgW * pageW);
+    const pdf = new jsPDF({ orientation: pageH > pageW ? 'portrait' : 'landscape', unit: 'mm', format: [pageW, Math.max(pageH, 50)] });
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+    // 긴 콘텐츠는 여러 페이지로 분할
+    const pdfPageH = pdf.internal.pageSize.getHeight();
+    let posY = 0;
+    const ratio = pageW / imgW;
+    const sliceH = Math.floor(pdfPageH / ratio); // 픽셀 단위 슬라이스 높이
+    let page = 0;
+    while(posY < imgH) {
+      if(page > 0) pdf.addPage([pageW, pdfPageH]);
+      const sliceCanvas = document.createElement('canvas');
+      sliceCanvas.width = imgW;
+      sliceCanvas.height = Math.min(sliceH, imgH - posY);
+      const ctx = sliceCanvas.getContext('2d');
+      ctx.drawImage(canvas, 0, posY, imgW, sliceCanvas.height, 0, 0, imgW, sliceCanvas.height);
+      pdf.addImage(sliceCanvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, pageW, sliceCanvas.height * ratio);
+      posY += sliceH;
+      page++;
+    }
+    const now = new Date();
+    const ts = now.getFullYear() + ('0'+(now.getMonth()+1)).slice(-2) + ('0'+now.getDate()).slice(-2)
+             + '_' + ('0'+now.getHours()).slice(-2) + ('0'+now.getMinutes()).slice(-2);
+    pdf.save(`학종_보정계수_시뮬레이터_${ts}.pdf`);
+    setExportStatus(`✅ PDF 저장 완료 (${page}페이지)`);
+  } catch(e) {
+    setExportStatus('❌ 오류: ' + e.message);
+    console.error(e);
+  } finally {
+    setSpinner('spinPdf', false);
+    setBtnDisabled(['btnImg','btnPdf'], false);
+    setTimeout(() => setExportStatus(''), 3500);
+  }
+}
+
+function doPrint() {
+  // 인쇄 전 모두 펼치기
+  document.querySelectorAll('.collapse-body').forEach(b => b.classList.add('open'));
+  document.querySelectorAll('.collapse-arrow').forEach(a => a.classList.add('open'));
+  setTimeout(() => window.print(), 300);
+}
+
+// ─────────────────────────────────────────────
+// 14. 초기화
+// ─────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', ()=>{
+  applyTheme(currentTheme);
+  buildHeatmap();
+  build3DMatrix();
+  initGauge();
+  initCompare();
+  initPosChart();
+  update();
+});
+</script>
+</body>
+</html>
